@@ -434,7 +434,7 @@ router.get('/jwt/:id', async (req, res, next) => {
 router.patch('/:id', async (req, res, next) => {
 	try {
 		await api(req, { adminApi: true, forwardUserJwt: true }).patch(`/admin/users/${req.params.id}/roles`, {
-			json: { roleNames: [].concat(req.body.roles ?? []) },
+			json: { roleNames: [req.body.roles ?? []].flat() },
 		});
 		res.redirect(req.header('Referer'));
 	} catch (err) {

@@ -46,7 +46,7 @@ describe('users controller role update', () => {
     });
   });
 
-  it('sends only selected roles to the Admin API with the current JWT', async () => {
+  it('sends selected roles to the Admin API with the current JWT', async () => {
     const req = {
       params: { id: 'target-user' },
       body: { roles: ['teacher'] },
@@ -62,6 +62,22 @@ describe('users controller role update', () => {
     expect(request.method).to.equal('PATCH');
     expect(request.url).to.equal('/admin/api/v1/admin/users/target-user/roles');
     expect(request.authorization).to.equal('Bearer superhero-token');
+    expect(JSON.parse(request.body)).to.deep.equal({ roleNames: ['teacher'] });
+  });
+
+  it('normalizes a single selected role to an array', async () => {
+    const req = {
+      params: { id: 'target-user' },
+      body: { roles: 'teacher' },
+      cookies: { jwt: 'superhero-token' },
+      header: () => '/users',
+    };
+    const res = { redirect: (url) => expect(url).to.equal('/users') };
+
+    await updateHandler(req, res, (error) => {
+      throw error;
+    });
+
     expect(JSON.parse(request.body)).to.deep.equal({ roleNames: ['teacher'] });
   });
 });
