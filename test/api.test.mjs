@@ -79,6 +79,21 @@ describe('api helper', () => {
     expect(requests[0].body).to.equal(JSON.stringify({ hello: 'world' }));
   });
 
+  it('sends authenticated user role updates to the Admin API', async () => {
+    process.env.ADMIN_API_URL = `http://127.0.0.1:${port}/admin/api/`;
+    const req = { cookies: { jwt: 'superhero-token' } };
+
+    await api(req, { adminApi: true, forwardUserJwt: true }).patch('/admin/users/user-1/roles', {
+      json: { roleNames: ['teacher'] },
+    });
+
+    expect(requests).to.have.length(1);
+    expect(requests[0].method).to.equal('PATCH');
+    expect(requests[0].url).to.equal('/admin/api/v1/admin/users/user-1/roles');
+    expect(requests[0].headers.authorization).to.equal('Bearer superhero-token');
+    expect(JSON.parse(requests[0].body)).to.deep.equal({ roleNames: ['teacher'] });
+  });
+
   it('GET request with pipe() successfully streams response', async () => {
     process.env.BACKEND_URL = `http://127.0.0.1:${port}/api/`;
     const req = { cookies: { jwt: 'test-token' } };

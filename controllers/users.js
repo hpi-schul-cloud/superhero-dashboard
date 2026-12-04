@@ -235,25 +235,6 @@ const getCreateHandler = (service) => {
 	};
 };
 
-const getUpdateHandler = (service) => {
-	return function (req, res, next) {
-		/**if (req.body.roles[0].includes(',')) {
-            req.body.roles = req.body.roles[0].split(',');
-        }**/
-		api(req)
-			.patch('/' + service + '/' + req.params.id, {
-				// TODO: sanitize
-				json: req.body,
-			})
-			.then(() => {
-				res.redirect(req.header('Referer'));
-			})
-			.catch((err) => {
-				next(err);
-			});
-	};
-};
-
 const getDetailHandler = (service, query) => {
 	return function (req, res, next) {
 		api(req)
@@ -450,7 +431,16 @@ router.get('/jwt/:id', async (req, res, next) => {
 	}
 });
 
-router.patch('/:id', getUpdateHandler('users'));
+router.patch('/:id', async (req, res, next) => {
+	try {
+		await api(req, { adminApi: true, forwardUserJwt: true }).patch(`/admin/users/${req.params.id}/roles`, {
+			json: { roleNames: [].concat(req.body.roles ?? []) },
+		});
+		res.redirect(req.header('Referer'));
+	} catch (err) {
+		next(err);
+	}
+});
 router.get('/:id', getDetailHandler('users', { $populate: 'roles' }));
 router.delete('/:id', getDeleteHandler());
 router.post('/', getCreateHandler('users'));
