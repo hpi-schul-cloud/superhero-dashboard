@@ -372,14 +372,21 @@ const getDatasheet = (req, res, next) => {
     }
 };
 
-const getMediumMedataHandler = (req, res) => {
+const getMediumMedataHandler = (req, res, next) => {
     const mediaSourceId = encodeURIComponent(req.query.sourceId);
     const mediumId = encodeURIComponent(req.query.mediumId);
 
     api(req, { version: 'v3' }).get(`/medium-metadata/medium/${mediumId}/media-source/${mediaSourceId}/`).then((reponse) => {
         res.json(reponse);
     }).catch(err => {
-        res.status(err.statusCode).json({ error: err.error });
+        // client errors like MEDIUM_NOT_FOUND are evaluated by the frontend,
+        // server errors and unexpected errors are logged and answered without details by the error handler
+        if (Number.isInteger(err.statusCode) && err.statusCode < 500) {
+            res.status(err.statusCode).json({ error: err.error });
+            return;
+        }
+
+        next(err);
     });
 };
 

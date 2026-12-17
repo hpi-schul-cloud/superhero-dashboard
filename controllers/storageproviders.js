@@ -90,7 +90,8 @@ const getHandler = (req, res) => {
   const itemsPerPage = (req.query.limit || 10);
   const currentPage = parseInt(req.query.p) || 1;
 
-  api(req).get('/storageProvider/', {
+  // returned, so that express passes errors to the error handler
+  return api(req).get('/storageProvider/', {
     qs: {
       $limit: itemsPerPage,
       $skip: itemsPerPage * (currentPage - 1),

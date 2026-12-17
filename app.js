@@ -5,6 +5,7 @@ const cookieParser = require('cookie-parser');
 const compression = require('compression');
 
 const session = require('express-session');
+const { errorHandler } = require('./helpers/errorHandler');
 
 // template stuff
 const handlebars = require("handlebars");
@@ -89,26 +90,7 @@ app.use(function (req, res, next) {
     next(err);
 });
 
-// error handler
-// eslint-disable-next-line no-unused-vars
-app.use(function (err, req, res, next) {
-    let status = err.status || err.statusCode || 500;
-
-    if (err.statusCode) {
-        res.setHeader("error-message", err.message);
-        res.locals.message = err.message;
-    }else {
-        res.locals.message = err.message;
-    }
-    
-    res.locals.error = req.app.get('env') === 'development' ? err : {status};
-
-    if (res.locals.currentUser)
-        res.locals.loggedin = true;
-
-    res.status(status).render('lib/error', {
-            loggedin: res.locals.loggedin,
-        });
-});
+// error handler: logs the details, the user only gets a generic message and an error id
+app.use(errorHandler);
 
 module.exports = app;

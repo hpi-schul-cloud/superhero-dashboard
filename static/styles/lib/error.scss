@@ -14,12 +14,7 @@ body {
         font-size: 2rem; 
         font-weight: 700;
     }
-    .error-card {
-        position: relative;
-        .error-description{
-            max-height: 70vh;
-            overflow-y: auto;
-            word-wrap: break-word;
-        }
+    .error-id code {
+        word-break: break-all;
     }
 }

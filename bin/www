@@ -6,6 +6,22 @@
 
 var app = require('../app');
 var http = require('http');
+var logger = require('../helpers/logger');
+
+/**
+ * Safety net for errors that do not reach the express error handler,
+ * e.g. a rejected promise of a backend request that is not passed to next().
+ * A rejection only affects a single request, so the process keeps running.
+ * After an uncaught exception the state of the process is unknown, so it is terminated.
+ */
+process.on('unhandledRejection', (reason) => {
+    logger.error('Unhandled promise rejection', {}, reason);
+});
+
+process.on('uncaughtException', (error) => {
+    logger.error('Uncaught exception, shutting down', {}, error);
+    process.exit(1);
+});
 
 /**
  * Get port from environment and store in Express.

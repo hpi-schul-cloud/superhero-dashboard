@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const { api } = require('../api');
 const authHelper = require('../helpers/authentication');
+const { createErrorNotification } = require('../helpers/errorHandler');
 
 // secure routes
 router.use(authHelper.authChecker);
@@ -24,10 +25,7 @@ router.post('/', async function (req, res) {
     } catch (err) {
         res.render('account/settings', {
             title: 'Dein Account',
-            notification: {
-                type: 'danger',
-                message: err.error.message,
-            }
+            notification: createErrorNotification(err, req, res),
         });
     }
 });

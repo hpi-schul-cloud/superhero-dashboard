@@ -35,7 +35,8 @@ const updateHandler = (req, res, next) => {
 };
 
 const listHandler = (req, res) => {
-    api(req, { version: 'v3' }).get(`/runtime-config`).then(data => {
+    // returned, so that express passes errors to the error handler
+    return api(req, { version: 'v3' }).get(`/runtime-config`).then(data => {
         const head = [
             'Name',
             'Wert',

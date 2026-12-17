@@ -63,7 +63,7 @@ const getDetailHandler = (service) => {
         api(req).get('/' + service + '/' + req.params.id).then(data => {
             let permissions = [];
             if (data.roles[0]) {
-                api(req).get('/' + service + '/' + data.roles[0])
+                return api(req).get('/' + service + '/' + data.roles[0])
                     .then(roleData => {
                         permissions.push.apply(permissions, roleData.permissions);
                         data.permissions = _.xor(data.permissions, permissions);
@@ -102,7 +102,8 @@ router.all('/', function (req, res) {
     const itemsPerPage = (req.query.limit || 10);
     const currentPage = parseInt(req.query.p) || 1;
 
-        api(req).get('/roles', {
+        // returned, so that express passes errors to the error handler
+        return api(req).get('/roles', {
             qs: {
                 $limit: itemsPerPage,
                 $skip: itemsPerPage * (currentPage - 1),

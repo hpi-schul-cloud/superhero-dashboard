@@ -26,4 +26,7 @@ COPY gulpfile.js /app/gulpfile.js
 
 RUN npm run build
 
+# set after "npm ci" and the build, because they need the devDependencies
+ENV NODE_ENV=production
+
 CMD ["npm", "run", "start"]

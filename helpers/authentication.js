@@ -26,7 +26,7 @@ const authChecker = (req, res, next) => {
             if(isAuthenticated) {
 
                 // fetch user profile
-                populateCurrentUser(req, res)
+                return populateCurrentUser(req, res)
                     .then(() => {
                         return restrictSidebar(req, res);
                     })
@@ -36,7 +36,8 @@ const authChecker = (req, res, next) => {
             } else {
                 res.redirect('/login/');
             }
-        });
+        })
+        .catch(next);
 };
 
 const populateCurrentUser = (req, res) => {
