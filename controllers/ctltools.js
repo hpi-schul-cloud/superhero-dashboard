@@ -8,6 +8,7 @@ const authHelper = require('../helpers/authentication');
 const { api } = require('../api');
 const moment = require('moment');
 const { isFeatureFlagTrue } = require('../helpers/featureFlagHelper');
+const { sendJsonError } = require('../helpers/errorHandler');
 moment.locale('de');
 
 const MEDIA_SHELF_ENABLED = isFeatureFlagTrue(process.env.FEATURE_MEDIA_SHELF_ENABLED);
@@ -372,14 +373,21 @@ const getDatasheet = (req, res, next) => {
     }
 };
 
-const getMediumMedataHandler = (req, res) => {
+const getMediumMedataHandler = (req, res, next) => {
     const mediaSourceId = encodeURIComponent(req.query.sourceId);
     const mediumId = encodeURIComponent(req.query.mediumId);
 
     api(req, { version: 'v3' }).get(`/medium-metadata/medium/${mediumId}/media-source/${mediaSourceId}/`).then((reponse) => {
         res.json(reponse);
     }).catch(err => {
-        res.status(err.statusCode).json({ error: err.error });
+        // client errors like MEDIUM_NOT_FOUND are evaluated by the frontend
+        if (Number.isInteger(err.statusCode) && err.statusCode < 500) {
+            res.status(err.statusCode).json({ error: err.error });
+            return;
+        }
+
+        // server errors and unexpected errors are logged, the frontend gets a message without details and the error id
+        sendJsonError(err, req, res, next);
     });
 };
 

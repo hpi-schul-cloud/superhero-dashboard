@@ -399,7 +399,10 @@ $(document).ready(function () {
                 if (response.responseJSON && response.responseJSON.error) {
                     const err = response.responseJSON.error;
 
-                    if (err.type === 'MEDIUM_METADATA_NOT_FOUND') {
+                    if (err.errorId) {
+                        // server errors are answered without details, the error id refers to the log entry
+                        $errorMessage.text(`Metadaten konnten nicht geladen werden. ${err.message} (Fehler-ID: ${err.errorId})`);
+                    } else if (err.type === 'MEDIUM_METADATA_NOT_FOUND') {
                         $errorMessage.text('Für das Medium wurden keine Metadaten geliefert.');
                     } else if (err.type === 'MEDIUM_NOT_FOUND') {
                         $errorMessage.text('Das Medium konnte nicht gefunden werden.');

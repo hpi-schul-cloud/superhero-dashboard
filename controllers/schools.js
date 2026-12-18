@@ -8,6 +8,7 @@ const router = express.Router();
 const authHelper = require('../helpers/authentication');
 const { getTimezones } = require('../helpers/timeZoneHelper');
 const { isFeatureFlagTrue } = require('../helpers/featureFlagHelper');
+const { createErrorNotification } = require('../helpers/errorHandler');
 const { api } = require('../api');
 const moment = require('moment-timezone');
 
@@ -342,10 +343,7 @@ const findHandler = async (req, res) => {
   } catch (err) {
     res.render('schools/schools', {
       title: 'Schulen',
-      notification: {
-        type: 'danger',
-        message: err.message ? err.message : err.error.message,
-      },
+      notification: createErrorNotification(err, req, res),
     });
   }
 };

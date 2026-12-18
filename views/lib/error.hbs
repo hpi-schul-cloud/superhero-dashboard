@@ -12,19 +12,12 @@
             <div class="error-page">
                 <section class="details">
                     <div class="error-code">
-                        <h3 class="title">{{error.status}}</h3>
+                        <h3 class="title">{{status}}</h3>
                         <h4 class="message">{{message}}</h4>
+                        {{#if errorId}}
+                            <p class="error-id">Bitte gib bei Rückfragen die Fehler-ID an: <code>{{errorId}}</code></p>
+                        {{/if}}
                     </div>
-                    {{#if error.stack}}
-                        <div class="card error-card">
-                            <div class="card-header">
-                                Fehler-Details
-                            </div>
-                            <div class="card-block error-description">
-                                {{error.stack}}
-                            </div>
-                        </div>
-                    {{/if}}
                     <button type="button" class="btn btn-secondary js-back-button"><i class="fa fa-arrow-left"></i> zurück</button>
                 </section>
             </div>
@@ -48,19 +41,12 @@
                         <div class="error-page card">
                             <section class="details card-block">
                                 <div class="text-center">
-                                    <h3>{{error.status}}</h3>
+                                    <h3>{{status}}</h3>
                                     <h4>{{message}}</h4>
+                                    {{#if errorId}}
+                                        <p class="error-id">Bitte gib bei Rückfragen die Fehler-ID an: <code>{{errorId}}</code></p>
+                                    {{/if}}
                                 </div>
-                                {{#if error.stack}}
-                                    <div class="card error-card">
-                                        <div class="card-header">
-                                            Fehler-Details
-                                        </div>
-                                        <div class="card-block error-description">
-                                            {{error.stack}}
-                                        </div>
-                                    </div>
-                                {{/if}}
                             </section>
                         </div>
                     </div>

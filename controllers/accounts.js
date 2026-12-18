@@ -97,7 +97,8 @@ router.get('/search' , function (req, res) {
     const itemsPerPage = 10;
     const currentPage = parseInt(req.query.p) || 1;
 
-    api(req, { json: true, version: 'v3' })
+    // returned, so that express passes errors to the error handler
+    return api(req, { json: true, version: 'v3' })
         .get('/account', {
             qs: {
                 type: 'username',
@@ -151,7 +152,8 @@ router.get('/account/:id' , function (req, res) {
     const itemsPerPage = 100;
     const currentPage = parseInt(req.query.p) || 1;
 
-    api(req, { json: true, version: 'v3' })
+    // returned, so that express passes errors to the error handler
+    return api(req, { json: true, version: 'v3' })
         .get('/account', {
             qs: {
                 type: 'userId',

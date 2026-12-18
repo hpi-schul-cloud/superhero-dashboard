@@ -9,6 +9,7 @@ const authHelper = require('../helpers/authentication');
 const { api } = require('../api');
 const moment = require('moment');
 const { isFeatureFlagTrue } = require('../helpers/featureFlagHelper');
+const logger = require('../helpers/logger');
 moment.locale('de');
 
 const USER_MIGRATION_ENABLED = isFeatureFlagTrue(process.env.FEATURE_USER_LOGIN_MIGRATION_ENABLED);
@@ -78,7 +79,9 @@ const inviteWithMail = async (user, req) => {
 
 	// check raw link data
 	for (var k in rawData) {
-		if (Object.hasOwn(rawData, k) && (rawData[k] === undefined || rawData[k] === '')) return Promise.reject();
+		if (Object.hasOwn(rawData, k) && (rawData[k] === undefined || rawData[k] === '')) {
+			throw new Error(`Missing ${k} for the registration link`);
+		}
 	}
 
 	let linkData = await api(req).post('/registrationlink', { json: rawData });
@@ -101,7 +104,7 @@ const inviteWithMail = async (user, req) => {
 			(process.env.SC_NAV_TITLE || 'Schul-Cloud') +
 			' Team',
 	};
-	api(req)
+	return api(req)
 		.post('/mails', {
 			json: {
 				headers: {},
@@ -143,7 +146,10 @@ const getCreateHandler = (service) => {
 					json: req.body,
 				})
 				.then((data) => {
-					inviteWithMail(data, req);
+					// sent in the background, the user is created anyway
+					inviteWithMail(data, req).catch((err) => {
+						logger.error('Inviting the new user by mail failed', { userId: data?._id }, err);
+					});
 					res.redirect(req.header('Referer'));
 				})
 				.catch((err) => {
@@ -326,7 +332,8 @@ router.get('/search', function (req, res) {
 	const itemsPerPage = req.query.limit || 10;
 	const currentPage = parseInt(req.query.p) || 1;
 
-	api(req)
+	// returned, so that express passes errors to the error handler
+	return api(req)
 		.get('/users/', {
 			qs: {
 				$or: [
@@ -357,7 +364,7 @@ router.get('/search', function (req, res) {
 			},
 		})
 		.then((data) => {
-			api(req)
+			return api(req)
 				.get('/roles')
 				.then((role) => {
 					const head = ['ID', 'Vorname', 'Nachname', 'E-Mail-Adresse', 'Rollen', 'Schule', 'External Id', ''];
@@ -450,10 +457,11 @@ router.get('/', function (req, res) {
 		const itemsPerPage = req.query.limit || 10;
 		const currentPage = parseInt(req.query.p) || 1;
 
-		api(req)
+		// returned, so that express passes errors to the error handler
+		return api(req)
 			.get('/roles', { qs: { $limit: 25 } })
 			.then((role) => {
-				api(req)
+				return api(req)
 					.get('/users?schoolId=' + res.req.query.schoolId, {
 						qs: {
 							$limit: itemsPerPage,
@@ -500,7 +508,7 @@ router.get('/', function (req, res) {
 							baseUrl: '/users/?schoolId=' + res.req.query.schoolId + '&p={{page}}' + sortQuery + limitQuery,
 						};
 
-						api(req)
+						return api(req)
 							.get('/schools/' + req.query.schoolId)
 							.then((schoolData) => {
 								res.render('users/users', {
@@ -518,7 +526,7 @@ router.get('/', function (req, res) {
 					});
 			});
 	} else {
-		api(req)
+		return api(req)
 			.get('/schools/', { qs: { $limit: false } })
 			.then((schools) => {
 				res.render('users/preselect', {
