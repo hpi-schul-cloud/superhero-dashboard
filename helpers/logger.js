@@ -77,8 +77,20 @@ const write = (level, message, context = {}, error = undefined) => {
     }
 };
 
+/**
+ * Resolves when everything that was written to the streams so far is handed over to the operating system.
+ * Writes to pipes can be asynchronous, so process.exit() right after logging could cut off log entries.
+ */
+const flush = (streams = [process.stdout, process.stderr]) => Promise.all(
+    streams.map((stream) => new Promise((resolve) => {
+        // the callback of a write is called after all writes that were started before
+        stream.write('', () => resolve());
+    })),
+);
+
 module.exports = {
     serializeError,
+    flush,
     info: (message, context, error) => write('info', message, context, error),
     warn: (message, context, error) => write('warn', message, context, error),
     error: (message, context, error) => write('error', message, context, error),

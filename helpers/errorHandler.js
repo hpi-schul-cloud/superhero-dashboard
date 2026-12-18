@@ -67,6 +67,22 @@ const createErrorNotification = (error, req, res) => {
 };
 
 /**
+ * For endpoints that are called by scripts of the frontend (e.g. with $.getJSON) and answer with JSON.
+ * Like the error page, the response only contains the status, a message without internal details and the error id.
+ */
+const sendJsonError = (error, req, res, next) => {
+    if (res.headersSent) {
+        // the central error handler logs the error and closes the connection
+        next(error);
+        return;
+    }
+
+    const { errorId, status, message } = logRequestError(error, req, res);
+
+    res.status(status).json({ error: { code: status, message, errorId } });
+};
+
+/**
  * Central express error handler for application errors and failed backend requests.
  * The user only gets the status, a message without internal details and the error id.
  */
@@ -98,6 +114,7 @@ module.exports = {
     getPublicErrorMessage,
     logRequestError,
     createErrorNotification,
+    sendJsonError,
     errorHandler,
 };
 

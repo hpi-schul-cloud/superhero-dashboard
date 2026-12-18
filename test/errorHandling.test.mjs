@@ -180,13 +180,18 @@ describe('error handling of the app', () => {
 			expect(JSON.parse(response.body)).to.deep.equal({ error: backendError });
 		});
 
-		it('answers server errors of the backend without details', async () => {
+		it('answers server errors of the backend as JSON with a generic message and the error id', async () => {
 			backendResponse = superheroBackend(serverError);
 
-			const response = await request(path, { cookie: JWT_COOKIE });
+			// Accept header of $.getJSON, see static/scripts/ctltools.js
+			const response = await request(path, { cookie: JWT_COOKIE, accept: 'application/json, text/javascript, */*; q=0.01' });
 
+			sinon.assert.calledOnceWithMatch(loggerErrorStub, 'Request failed', { status: 500, path: '/ctltools/medium/metadata' });
+			const { errorId } = loggerErrorStub.firstCall.args[1];
+			expect(errorId).to.match(UUID_PATTERN);
 			expect(response.status).to.equal(500);
-			expect(response.body).to.include(GENERIC_ERROR_MESSAGE);
+			expect(response.headers.get('content-type')).to.match(/^application\/json/);
+			expect(JSON.parse(response.body)).to.deep.equal({ error: { code: 500, message: GENERIC_ERROR_MESSAGE, errorId } });
 			expectNoInternalDetails(response);
 		});
 	});

@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 
 const require = createRequire(import.meta.url);
 const logger = require('../../helpers/logger.js');
-const { errorHandler, createErrorNotification, GENERIC_ERROR_MESSAGE } = require('../../helpers/errorHandler.js');
+const { errorHandler, createErrorNotification, sendJsonError, GENERIC_ERROR_MESSAGE } = require('../../helpers/errorHandler.js');
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -36,6 +36,7 @@ describe('error handler', () => {
 			status: sandbox.stub().returnsThis(),
 			type: sandbox.stub().returnsThis(),
 			send: sandbox.stub().returnsThis(),
+			json: sandbox.stub().returnsThis(),
 			render: sandbox.stub().callsFake((view, locals, callback) => callback(null, '<html>error page</html>')),
 		};
 		next = sandbox.stub();
@@ -210,6 +211,39 @@ describe('error handler', () => {
 				type: 'danger',
 				message: `Dein Passwort ist nicht korrekt. (Fehler-ID: ${errorId})`,
 			});
+		});
+	});
+
+	describe('sendJsonError', () => {
+		it('answers server errors as JSON with a generic message and the error id', () => {
+			const error = createBackendError(500, 'MongoServerError: connection to 10.1.2.3:27017 refused');
+
+			sendJsonError(error, req, res, next);
+
+			const { errorId } = loggerErrorStub.firstCall.args[1];
+			expect(errorId).to.match(UUID_PATTERN);
+			sinon.assert.calledOnceWithExactly(res.status, 500);
+			sinon.assert.calledOnceWithExactly(res.json, { error: { code: 500, message: GENERIC_ERROR_MESSAGE, errorId } });
+			sinon.assert.calledOnceWithMatch(loggerErrorStub, 'Request failed', { status: 500 }, error);
+			sinon.assert.notCalled(next);
+		});
+
+		it('answers unexpected errors with status 500', () => {
+			sendJsonError(new TypeError('fetch failed'), req, res, next);
+
+			sinon.assert.calledOnceWithExactly(res.status, 500);
+			expect(res.json.firstCall.args[0].error.message).to.equal(GENERIC_ERROR_MESSAGE);
+		});
+
+		it('delegates to the error handler without logging twice if the response is already sent', () => {
+			res.headersSent = true;
+			const error = new Error('stream failed');
+
+			sendJsonError(error, req, res, next);
+
+			sinon.assert.calledOnceWithExactly(next, error);
+			sinon.assert.notCalled(res.json);
+			sinon.assert.notCalled(loggerErrorStub);
 		});
 	});
 });

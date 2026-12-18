@@ -1,6 +1,7 @@
 import sinon from 'sinon';
 import { expect } from 'chai';
 import { createRequire } from 'node:module';
+import { Writable } from 'node:stream';
 
 const require = createRequire(import.meta.url);
 const logger = require('../../helpers/logger.js');
@@ -90,6 +91,46 @@ describe('logger', () => {
 			expect(consoleErrorStub.firstCall.args[0]).to.match(/ WARN Request failed$/);
 			expect(consoleErrorStub.firstCall.args[1]).to.deep.equal({ errorId: 'error-id' });
 			expect(consoleErrorStub.secondCall.args[0]).to.equal(error);
+		});
+	});
+
+	describe('flush', () => {
+		it('resolves after the writes that were started before', async () => {
+			let isWritten = false;
+			const stream = new Writable({
+				write(chunk, encoding, callback) {
+					setTimeout(callback, 20);
+				},
+			});
+			stream.write('log entry\n', () => {
+				isWritten = true;
+			});
+
+			await logger.flush([stream]);
+
+			expect(isWritten).to.equal(true);
+		});
+
+		it('resolves after all streams are flushed', async () => {
+			const callbacks = [];
+			const createStream = () => ({
+				write: (chunk, callback) => {
+					callbacks.push(callback);
+					return true;
+				},
+			});
+			let isFlushed = false;
+
+			const flushing = logger.flush([createStream(), createStream()]).then(() => {
+				isFlushed = true;
+			});
+			callbacks[0]();
+			await new Promise((resolve) => setImmediate(resolve));
+
+			expect(isFlushed).to.equal(false);
+			callbacks[1]();
+			await flushing;
+			expect(isFlushed).to.equal(true);
 		});
 	});
 });

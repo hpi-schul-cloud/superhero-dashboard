@@ -8,6 +8,8 @@ var app = require('../app');
 var http = require('http');
 var logger = require('../helpers/logger');
 
+var FATAL_LOG_FLUSH_TIMEOUT_MS = 3000;
+
 /**
  * Safety net for errors that do not reach the express error handler,
  * e.g. a rejected promise of a backend request that is not passed to next().
@@ -20,7 +22,10 @@ process.on('unhandledRejection', (reason) => {
 
 process.on('uncaughtException', (error) => {
     logger.error('Uncaught exception, shutting down', {}, error);
-    process.exit(1);
+
+    // exiting right away could cut off the log entry, because writes to pipes can be asynchronous
+    setTimeout(() => process.exit(1), FATAL_LOG_FLUSH_TIMEOUT_MS);
+    logger.flush().finally(() => process.exit(1));
 });
 
 /**
